@@ -104,7 +104,8 @@
   #lightbox { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center;
               background:rgba(10,8,12,.82); padding:24px; }
   #lightbox.open { display:flex; }
-  #lightbox img { max-width:92vw; max-height:88vh; border-radius:6px; box-shadow:0 16px 50px rgba(0,0,0,.55); }
+  /* Sized as the full 600×900 poster would be, so the thumbnail shown while it loads fills the same box. */
+  #lightbox img { width:min(600px, 92vw, 88vh * 2 / 3); height:auto; aspect-ratio:2/3; object-fit:contain; border-radius:6px; box-shadow:0 16px 50px rgba(0,0,0,.55); }
   .ev .poster { width:34px; height:51px; }
   .info { flex:1; min-width:0; padding-top:1px; }
   .ti { font-size:15px; line-height:1.25; }
@@ -1151,10 +1152,31 @@ setInterval(applyAutoSkin, 300000);   // re-check every 5 min so it flips at sun
 
 // --- Poster lightbox: click a poster to view it full size. ---
 const _lb = document.getElementById("lightbox"), _lbImg = _lb.querySelector("img");
-function closeLightbox(){ _lb.classList.remove("open"); _lb.setAttribute("aria-hidden", "true"); _lbImg.removeAttribute("src"); }
+let _lbFull = null;
+function closeLightbox(){ _lb.classList.remove("open"); _lb.setAttribute("aria-hidden", "true"); _lbImg.removeAttribute("src"); _lbFull = null; }
+// The thumbnail is small, so the full size is a fresh download: it starts as soon as a finger or the
+// mouse goes down on a poster, the lightbox opens at once on the (already loaded) thumbnail, and the
+// sharp version takes its place when it has arrived.
+const _lbCache = new Map();
+function fullPoster(img){
+  const url = img.dataset.full;
+  if(!url) return null;
+  let p = _lbCache.get(url);
+  if(!p){ p = new Image(); p.decoding = "async"; p.src = url; _lbCache.set(url, p); }
+  return p;
+}
+document.getElementById("view").addEventListener("pointerdown", (e) => {
+  const img = e.target.closest?.("img.poster"); if(img) fullPoster(img);
+});
 document.getElementById("view").addEventListener("click", (e) => {
   const img = e.target.closest("img.poster"); if(!img) return;
-  _lbImg.src = img.dataset.full || img.currentSrc || img.src;
+  const full = fullPoster(img);
+  _lbFull = full;
+  _lbImg.src = full && full.complete && full.naturalWidth ? full.src : (img.currentSrc || img.src);
+  if(full && _lbImg.src !== full.src){
+    const swap = () => { if(_lbFull === full && full.naturalWidth) _lbImg.src = full.src; };
+    full.decode ? full.decode().then(swap, () => {}) : full.addEventListener("load", swap, {once:true});
+  }
   _lb.classList.add("open"); _lb.setAttribute("aria-hidden", "false");
 });
 _lb.addEventListener("click", closeLightbox);
