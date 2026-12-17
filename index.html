@@ -554,7 +554,8 @@ function posterImg(f){
   // Letterboxd's posters come at 600×900 (~85 KB each); a 46px thumbnail needs the 150×225 size
   // (~20 KB), still sharp on a 3× screen. The lightbox opens the full size from data-full.
   // The view's HTML holds a placeholder; fillPosters puts the <img> in (see there).
-  const thumb = f.poster.replace(/-0-600-0-900-crop/, "-0-150-0-225-crop");
+  // TMDB's posters (the scraper's fallback) come 500px wide; 185px is its nearest thumbnail size.
+  const thumb = f.poster.replace(/-0-600-0-900-crop/, "-0-150-0-225-crop").replace("/t/p/w500/", "/t/p/w185/");
   return `<span class="poster" data-p="${esc(thumb)}" data-full="${esc(f.poster)}"></span>`;
 }
 // The view is rebuilt on every pick. New <img>s each time would blank every poster for a moment

@@ -385,6 +385,26 @@ def letterboxd_tmdb_id(film_url):
     return m.group(1) if m else ""
 
 
+def tmdb_poster(movie_id, key):
+    """TMDB's poster for a film (500px wide; the page shows a 185px copy), '' if none.
+
+    The fallback when the Letterboxd page gives none: Letterboxd often turns the
+    scraper away, leaving the film with only its /tmdb/<id>/ link and no poster."""
+    if not movie_id or not key:
+        return ""
+    path = (tmdb_get(f"/movie/{movie_id}", {}, key) or {}).get("poster_path")
+    return f"https://image.tmdb.org/t/p/w500{path}" if path else ""
+
+
+_LB_TMDB_LINK_RE = re.compile(r"letterboxd\.com/tmdb/(\d+)")
+
+
+def tmdb_id_of(letterboxd):
+    """The TMDB id behind a Letterboxd link: read off a /tmdb/<id>/ link, else off the page."""
+    m = _LB_TMDB_LINK_RE.search(letterboxd or "")
+    return m.group(1) if m else letterboxd_tmdb_id(letterboxd)
+
+
 def tmdb_details(movie_id, key):
     """Return (runtime in minutes, comma-joined genres, original language code)."""
     if not movie_id:
@@ -566,10 +586,16 @@ def enrich_rows(rows, key, cache=None):
         elif ck in cache:
             english, letterboxd, poster, runtime, genres, lang = cache[ck]
             if not (runtime or genres or lang) and ck not in seen:
-                runtime, genres, lang = tmdb_details(letterboxd_tmdb_id(letterboxd), key)
+                runtime, genres, lang = tmdb_details(tmdb_id_of(letterboxd), key)
                 print(f"  Details: {english} -> {runtime or '?'} min, {genres or '?'}, {lang or '?'}")
                 cache[ck] = (english, letterboxd, poster, runtime, genres, lang)
-                seen[ck] = cache[ck]  # only try the backfill once per run
+            if not poster and ck not in seen:
+                # Cached without a poster (Letterboxd turned the scraper away): take TMDB's.
+                poster = tmdb_poster(tmdb_id_of(letterboxd), key)
+                if poster:
+                    print(f"  Poster: {english} -> TMDB")
+                cache[ck] = (english, letterboxd, poster, runtime, genres, lang)
+            seen[ck] = cache[ck]  # only try the backfills once per run
             hits += 1
         elif ck in seen:
             english, letterboxd, poster, runtime, genres, lang = seen[ck]
@@ -578,7 +604,7 @@ def enrich_rows(rows, key, cache=None):
         else:
             english, letterboxd, tmdb_id = tmdb_enrich(
                 [original, french], row["Year"], key, row.get("Director", ""))
-            poster = letterboxd_poster(letterboxd)
+            poster = letterboxd_poster(letterboxd) or tmdb_poster(tmdb_id, key)
             runtime, genres, lang = tmdb_details(tmdb_id, key)
             print(f"  TMDB: {original} ({row['Year']}) -> "
                   f"{english or 'no match — kept original'}"
