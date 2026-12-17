@@ -96,6 +96,7 @@
             background:var(--line); box-shadow:0 1px 3px rgba(0,0,0,.14);
             transition:transform .12s ease, box-shadow .12s ease; }
   img.poster:hover { transform:scale(1.07); box-shadow:0 4px 12px rgba(0,0,0,.35); }
+  img.poster.none, img.poster.none:hover { transform:none; box-shadow:none; }  /* failed twice: an empty tile */
 
   /* Poster lightbox: click a thumbnail to see it full size. */
   #lightbox { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center;
@@ -262,6 +263,9 @@
   body[data-skin] .cg .pill.off, body[data-skin] .cg .day:not(.active) { color:var(--muted);
     background:repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--fg) 16%, transparent) 6px 7px); }
   body[data-skin] .cg .day.active { font-weight:600; }
+  /* Pressed (and each day under a drag or hold): the hover pink at once, before the release. */
+  body[data-skin] .cg .pill:not(.xp).press, body[data-skin] .cg .day.press { color:var(--fg);
+    background:color-mix(in srgb, var(--accent) 22%, transparent); }
   body[data-skin] .cg .pill.xp { display:flex; align-items:center; gap:0 4px; font-size:12.6px; font-weight:800;
     text-transform:uppercase; letter-spacing:.06em; background:var(--accent); color:var(--on-accent); }
   body[data-skin] .cg .pill.daypill { background:var(--accent2); color:var(--on-accent2); }
@@ -547,13 +551,40 @@ function titleLink(title, lb){
 function posterImg(f){
   // No poster (or it fails to load): an empty tile keeps the title column aligned.
   if(!f.poster) return `<span class="poster"></span>`;
-  // No loading="lazy": the view's HTML is rebuilt on every filter change, and
-  // lazy-created <img>s blank for a frame before repainting cached posters
-  // (a flicker). Eager + async decode lets cached thumbnails repaint at once.
   // Letterboxd's posters come at 600×900 (~85 KB each); a 46px thumbnail needs the 150×225 size
   // (~20 KB), still sharp on a 3× screen. The lightbox opens the full size from data-full.
+  // The view's HTML holds a placeholder; fillPosters puts the <img> in (see there).
   const thumb = f.poster.replace(/-0-600-0-900-crop/, "-0-150-0-225-crop");
-  return `<img class="poster" src="${esc(thumb)}" data-full="${esc(f.poster)}" alt="" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className:'poster'}))">`;
+  return `<span class="poster" data-p="${esc(thumb)}" data-full="${esc(f.poster)}"></span>`;
+}
+// The view is rebuilt on every pick. New <img>s each time would blank every poster for a moment
+// (the flicker) and, on a phone, cancel and restart the downloads still under way, so some never
+// arrived. Instead each poster's <img> is made once and moved into the new view: a loaded one
+// shows at once, and one still loading keeps going. Lazy, so a phone fetches the posters near
+// the screen first rather than all ~1,500 at once; a failed one is tried once more.
+const _posters = new Map();  // thumbnail URL -> its <img>s (a film can be listed more than once)
+function posterEl(url, full){
+  const img = new Image();
+  img.className = "poster"; img.alt = ""; img.decoding = "async"; img.loading = "lazy";
+  img.dataset.full = full;
+  img.onerror = () => {
+    if(img.dataset.retried){ img.removeAttribute("src"); img.classList.add("none"); delete img.dataset.full; return; }
+    img.dataset.retried = "1";
+    setTimeout(() => { img.src = url + (url.includes("?") ? "&" : "?") + "r=1"; }, 1500);
+  };
+  img.src = url;
+  return img;
+}
+function fillPosters(root){
+  const used = new Map();
+  root.querySelectorAll("span.poster[data-p]").forEach(ph => {
+    const url = ph.dataset.p, i = used.get(url) || 0;
+    used.set(url, i + 1);
+    let list = _posters.get(url);
+    if(!list) _posters.set(url, list = []);
+    if(!list[i]) list[i] = posterEl(url, ph.dataset.full);
+    ph.replaceWith(list[i]);
+  });
 }
 
 function renderCinema(){
@@ -961,7 +992,8 @@ document.addEventListener("pointermove", e => {
   _dayDrag.end = i;
   clearTimeout(_dayDrag.hold);  // moving makes it a drag, not a hold
   const r = dragRange();
-  document.querySelectorAll(".day[data-d]").forEach(x => x.classList.toggle("active", r.has(x.dataset.d)));
+  document.querySelectorAll(".day[data-d]").forEach(x => {
+    x.classList.toggle("active", r.has(x.dataset.d)); x.classList.toggle("press", r.has(x.dataset.d)); });
 });
 document.addEventListener("pointerup", e => {
   if(!_dayDrag || e.pointerId !== _dayDrag.id) return;
@@ -974,6 +1006,14 @@ document.addEventListener("pointerup", e => {
 document.addEventListener("pointercancel", () => { if(_dayDrag){ clearTimeout(_dayDrag.hold); _dayDrag = null; renderAll(); } });
 // A held day on a phone would otherwise open the text or link menu.
 document.addEventListener("contextmenu", e => { if(e.target.closest?.(".day[data-d]")) e.preventDefault(); });
+// Any grid cell turns pink as it is pressed (a day under a drag, too), so a pick shows before the
+// release; the redraw after it takes the pink off.
+const unpress = () => document.querySelectorAll(".cg .press").forEach(x => x.classList.remove("press"));
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest?.(".cg .pill:not(.xp), .cg .day");
+  if(b && e.button === 0) b.classList.add("press");
+}, true);
+["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, unpress));
 // Keyboard (Enter/Space on a focused day) fires a click with no pointer: pick that day.
 document.addEventListener("click", e => {
   const b = e.target.closest?.(".day[data-d]");
@@ -998,7 +1038,9 @@ let _viewHTML = "";
 function setView(html){
   if(html === _viewHTML) return;
   _viewHTML = html;
-  document.getElementById("view").innerHTML = html;
+  const v = document.getElementById("view");
+  v.innerHTML = html;
+  fillPosters(v);
 }
 
 function renderAll(){
@@ -1169,7 +1211,7 @@ document.getElementById("view").addEventListener("pointerdown", (e) => {
   const img = e.target.closest?.("img.poster"); if(img) fullPoster(img);
 });
 document.getElementById("view").addEventListener("click", (e) => {
-  const img = e.target.closest("img.poster"); if(!img) return;
+  const img = e.target.closest("img.poster:not(.none)"); if(!img) return;
   const full = fullPoster(img);
   _lbFull = full;
   _lbImg.src = full && full.complete && full.naturalWidth ? full.src : (img.currentSrc || img.src);
