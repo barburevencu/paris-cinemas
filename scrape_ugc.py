@@ -351,13 +351,16 @@ def letterboxd_page(url):
     return _lb_pages[url]
 
 
-def letterboxd_slug(title):
-    """Letterboxd's address for a title: "Twin Peaks: Fire Walk with Me" ->
-    twin-peaks-fire-walk-with-me, "À bout de souffle" -> a-bout-de-souffle."""
-    s = "".join(c for c in unicodedata.normalize("NFKD", title or "")
+def letterboxd_slugs(title):
+    """Letterboxd's likely addresses for a title: "Twin Peaks: Fire Walk with Me" ->
+    twin-peaks-fire-walk-with-me, "À bout de souffle" -> a-bout-de-souffle,
+    "Thelma & Louise" -> thelma-louise (or thelma-and-louise), "8½" -> 8-half."""
+    s = (title or "").replace("½", " half ")
+    s = "".join(c for c in unicodedata.normalize("NFKD", s)
                 if not unicodedata.combining(c)).lower()
-    s = re.sub(r"['’`]", "", s).replace("&", " and ")
-    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    s = re.sub(r"['’`]", "", s)
+    out = [re.sub(r"[^a-z0-9]+", "-", v).strip("-") for v in (s.replace("&", " "), s.replace("&", " and "))]
+    return [x for x in dict.fromkeys(out) if x]
 
 
 def letterboxd_url(tmdb_id, titles=(), year=""):
@@ -365,20 +368,18 @@ def letterboxd_url(tmdb_id, titles=(), year=""):
 
     Letterboxd's /tmdb/<id>/ shortcut answers scripts with 403 (since mid-December
     2026), but its ordinary film pages still open. So try the usual addresses,
-    /film/<title>/ and /film/<title>-<year>/ for each title, and keep the first
-    whose page carries this TMDB id. None? The /tmdb/<id>/ link, which still
-    works in a browser."""
-    for title in dict.fromkeys(t for t in titles if t):
-        slug = letterboxd_slug(title)
-        if not slug:
-            continue
-        for cand in (slug, f"{slug}-{year}" if year else ""):
-            if not cand:
-                continue
-            url = f"https://letterboxd.com/film/{cand}/"
-            m = _LB_TMDB_ID_RE.search(letterboxd_page(url))
-            if m and m.group(1) == str(tmdb_id):
-                return url
+    /film/<title>/ then /film/<title>-<year>/ for each title, and keep the first
+    whose page carries this TMDB id. A listing's year can be a year off
+    Letterboxd's (a later French release), so the years either side come last.
+    None? The /tmdb/<id>/ link, which still works in a browser."""
+    slugs = [x for t in dict.fromkeys(t for t in titles if t) for x in letterboxd_slugs(t)]
+    y = int(year) if str(year).isdigit() else None
+    years = [y, y - 1, y + 1] if y else []
+    for cand in [*slugs, *(f"{x}-{yr}" for yr in years for x in slugs)]:
+        url = f"https://letterboxd.com/film/{cand}/"
+        m = _LB_TMDB_ID_RE.search(letterboxd_page(url))
+        if m and m.group(1) == str(tmdb_id):
+            return url
     return LETTERBOXD_TMDB.format(id=tmdb_id)
 
 
