@@ -336,15 +336,50 @@ def tmdb_get(path, params, key):
     return None
 
 
-def letterboxd_url(tmdb_id):
-    """Resolve the canonical Letterboxd film URL from a TMDB id."""
-    tmdb_link = LETTERBOXD_TMDB.format(id=tmdb_id)
-    req = urllib.request.Request(tmdb_link, headers={"User-Agent": HEADERS["User-Agent"]})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.url  # canonical .../film/<slug>/ after redirect
-    except urllib.error.URLError:
-        return tmdb_link  # the /tmdb/ form is itself a stable link
+_lb_pages = {}  # Letterboxd page URL -> its HTML ('' if it would not open), for this run
+
+
+def letterboxd_page(url):
+    """A Letterboxd page's HTML ('' if it doesn't open), fetched once per run."""
+    if url not in _lb_pages:
+        req = urllib.request.Request(url, headers={"User-Agent": HEADERS["User-Agent"]})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                _lb_pages[url] = resp.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, TimeoutError):
+            _lb_pages[url] = ""
+    return _lb_pages[url]
+
+
+def letterboxd_slug(title):
+    """Letterboxd's address for a title: "Twin Peaks: Fire Walk with Me" ->
+    twin-peaks-fire-walk-with-me, "À bout de souffle" -> a-bout-de-souffle."""
+    s = "".join(c for c in unicodedata.normalize("NFKD", title or "")
+                if not unicodedata.combining(c)).lower()
+    s = re.sub(r"['’`]", "", s).replace("&", " and ")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def letterboxd_url(tmdb_id, titles=(), year=""):
+    """The film's Letterboxd page, found from its titles and checked by TMDB id.
+
+    Letterboxd's /tmdb/<id>/ shortcut answers scripts with 403 (since mid-December
+    2026), but its ordinary film pages still open. So try the usual addresses,
+    /film/<title>/ and /film/<title>-<year>/ for each title, and keep the first
+    whose page carries this TMDB id. None? The /tmdb/<id>/ link, which still
+    works in a browser."""
+    for title in dict.fromkeys(t for t in titles if t):
+        slug = letterboxd_slug(title)
+        if not slug:
+            continue
+        for cand in (slug, f"{slug}-{year}" if year else ""):
+            if not cand:
+                continue
+            url = f"https://letterboxd.com/film/{cand}/"
+            m = _LB_TMDB_ID_RE.search(letterboxd_page(url))
+            if m and m.group(1) == str(tmdb_id):
+                return url
+    return LETTERBOXD_TMDB.format(id=tmdb_id)
 
 
 # The JSON-LD block on a film page carries the vertical (600x900) poster image.
@@ -356,15 +391,9 @@ _LB_POSTER_RE = re.compile(
 
 def letterboxd_poster(film_url):
     """Fetch a Letterboxd film page and return its poster image URL ('' if none)."""
-    if not film_url:
+    if not film_url or "/tmdb/" in film_url:  # the /tmdb/ shortcut refuses scripts
         return ""
-    req = urllib.request.Request(film_url, headers={"User-Agent": HEADERS["User-Agent"]})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            html = resp.read().decode("utf-8", "replace")
-    except urllib.error.URLError:
-        return ""
-    m = _LB_POSTER_RE.search(html)
+    m = _LB_POSTER_RE.search(letterboxd_page(film_url))
     return m.group(1) if m else ""
 
 
@@ -375,13 +404,7 @@ def letterboxd_tmdb_id(film_url):
     """Read the TMDB id off a Letterboxd film page ('' if none)."""
     if not film_url:
         return ""
-    req = urllib.request.Request(film_url, headers={"User-Agent": HEADERS["User-Agent"]})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            html = resp.read().decode("utf-8", "replace")
-    except urllib.error.URLError:
-        return ""
-    m = _LB_TMDB_ID_RE.search(html)
+    m = _LB_TMDB_ID_RE.search(letterboxd_page(film_url))
     return m.group(1) if m else ""
 
 
@@ -518,7 +541,9 @@ def tmdb_enrich(titles, year, key, director=""):
             return "", "", ""
         chosen = results[0]
     english = chosen.get("title") or chosen.get("original_title") or ""
-    return english, letterboxd_url(chosen["id"]), chosen["id"]
+    year_found = (chosen.get("release_date") or "")[:4] or str(year or "")
+    link = letterboxd_url(chosen["id"], [english, chosen.get("original_title"), *candidates], year_found)
+    return english, link, chosen["id"]
 
 
 def cache_key(original, year):
@@ -588,6 +613,16 @@ def enrich_rows(rows, key, cache=None):
             if not (runtime or genres or lang) and ck not in seen:
                 runtime, genres, lang = tmdb_details(tmdb_id_of(letterboxd), key)
                 print(f"  Details: {english} -> {runtime or '?'} min, {genres or '?'}, {lang or '?'}")
+                cache[ck] = (english, letterboxd, poster, runtime, genres, lang)
+            if "/tmdb/" in letterboxd and ck not in seen:
+                # Saved while the /tmdb/ shortcut refused the scraper: find the page by title,
+                # and take Letterboxd's poster from it in place of TMDB's.
+                tid = tmdb_id_of(letterboxd)
+                found = letterboxd_url(tid, [english, original, french], row["Year"])
+                if "/tmdb/" not in found:
+                    letterboxd = found
+                    poster = letterboxd_poster(found) or poster
+                    print(f"  Letterboxd: {english} -> {found}")
                 cache[ck] = (english, letterboxd, poster, runtime, genres, lang)
             if not poster and ck not in seen:
                 # Cached without a poster (Letterboxd turned the scraper away): take TMDB's.
