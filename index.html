@@ -63,7 +63,7 @@
 
   .controls { display:flex; flex-direction:column; gap:12px; padding:20px 0 0; }
   /* The pills stick under the header while the listings scroll beneath them. */
-  .ctlbar { position:sticky; top:var(--hdr,0px); z-index:9; background:var(--bg); padding-bottom:12px; }
+  .ctlbar { position:sticky; top:calc(var(--hdr,0px) - 1px); z-index:9; background:var(--bg); padding-bottom:12px; }
   .pills { display:flex; flex-wrap:wrap; gap:8px 16px; }
   .pill { cursor:pointer; background:none; border:0; padding:0; font:inherit; font-size:13px; color:var(--fg); }
   .pill:hover { color:var(--accent-text); }
@@ -203,6 +203,9 @@
     .ev .t, .ev .poster { grid-row:1 / span 2; }
     /* The poster centres vertically in its row's text block. */
     .ev .poster { align-self:center; margin-top:0; }
+    /* Larger than on desktop, where they sit beside a single line: the size the Cinemas and
+       Movies views use, so a phone's poster is legible at a glance. */
+    .ev .poster { width:46px; height:69px; }
     .ev .info, .ev .cin { grid-column:3; }
     .ev .cin { white-space:normal; margin-top:1px; }  /* same gap as title to director */
     /* Film lines: just director and year (see movieMetaLine). */
@@ -788,11 +791,12 @@ function renderIndex(){
 })();
 
 // The pills stay under the header as the page scrolls: --hdr is the header's height (where they
-// stick) and --ctl theirs, kept current as either changes (search opening, pills wrapping), so
-// index jumps land below both.
+// stick, tucked 1px under its rule; floored, since a phone's header has a fractional height and a
+// rounded-up value left a hairline gap the listings showed through) and --ctl theirs, kept current
+// as either changes (search opening, pills wrapping), so index jumps land below both.
 (() => {
   const hdr = document.querySelector("header"), bar = document.querySelector(".ctlbar"), root = document.documentElement.style;
-  const ro = new ResizeObserver(() => { root.setProperty("--hdr", hdr.offsetHeight + "px"); root.setProperty("--ctl", bar.offsetHeight + "px"); });
+  const ro = new ResizeObserver(() => { root.setProperty("--hdr", Math.floor(hdr.getBoundingClientRect().height) + "px"); root.setProperty("--ctl", bar.offsetHeight + "px"); });
   ro.observe(hdr); ro.observe(bar);
 })();
 // Controls, row 1: Cinemas and Days, two coloured cells in one ruled grid. A tap opens one in
