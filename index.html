@@ -73,7 +73,7 @@
   .pill .x { margin-left:2px; padding:6px 4px 6px 6px; margin-top:-6px; margin-bottom:-6px; font-size:1.2em; line-height:1; opacity:.8; }
   .pill .x:hover { opacity:1; }
   .day { cursor:pointer; background:none; border:0; padding:5px 0; font:inherit; font-size:13px; color:var(--muted);
-         touch-action:none; user-select:none; -webkit-user-select:none; }  /* drag across days on touch */
+         touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }  /* drag and hold days on touch */
   .day:hover { color:var(--fg); }
   .day.active { color:var(--accent-text); font-weight:600; }
   .sels { margin-left:auto; display:flex; gap:16px; }
@@ -772,6 +772,7 @@ const daysChanged = () => curDays().size !== data.dates.length;
 // "New" stands in for the old Year pill: on, only the New releases bucket (last year and this year).
 const newOnly = () => state.yearBuckets.size === 1 && state.yearBuckets.has("new");
 let _gridSig = null, _filtSig = null, _selSig = null;
+let _dayDrag = null;  // a press on a day, until release (see the Day buttons below)
 // A <select> is as wide as its longest option; size it to the one shown, so "A–Z" doesn't take
 // the room of "TSPDT rank" (on a phone that decides whether the menu fits beside the switches).
 let _measure;
@@ -799,8 +800,13 @@ function renderControls(){
   // One multi-select set of days for Cinemas, Showtimes and Movies; Weekly always shows the whole week.
   const hasDays = state.view !== "week";
 
-  const gridSig = [hasDays, data.cinemas.map(x => x.name).join(","), [...state.active].sort().join(","), state.lifOnly,
-    state.pillsOpen, state.daysOpen, data.dates.join(","), [...curDays()].sort().join(",")].join("|");
+  // The grid is rebuilt only when its shape changes (a cell opening or folding, or a folded cell's
+  // count); a pick inside an open cell just restyles the buttons already there. Replacing them on
+  // every tap made the grid flash, and dropped the tapped button's hover.
+  const folded = (open, changed, n) => open ? "o" : changed ? n : "-";
+  const gridSig = [hasDays, data.cinemas.map(x => x.name).join(","), data.dates.join(","),
+    folded(state.pillsOpen, cinemasChanged(), state.active.size),
+    hasDays ? folded(state.daysOpen, daysChanged(), curDays().size) : ""].join("|");
   if(gridSig !== _gridSig){
     _gridSig = gridSig;
     const cell = (attr, label, open, changed, n, clear, cls = "") =>
@@ -820,6 +826,10 @@ function renderControls(){
     }
     grid.innerHTML = html;
   }
+  grid.querySelectorAll(".pill[data-n]").forEach(b => b.classList.toggle("off", !state.active.has(b.dataset.n)));
+  const lif = grid.querySelector("[data-lif]");
+  if(lif){ lif.classList.toggle("on", state.lifOnly); lif.setAttribute("aria-pressed", state.lifOnly); }
+  if(!_dayDrag) grid.querySelectorAll(".day[data-d]").forEach(b => b.classList.toggle("active", curDays().has(b.dataset.d)));
 
   const filtSig = [newOnly(), state.hideWatched, state.tspdtOnly, tspdt.size, state.watchlistOnly, seenLoaded].join("|");
   if(filtSig !== _filtSig){
@@ -875,15 +885,15 @@ function renderControls(){
     }
     renderAll();
   });
-  // Days, the same in every view: the whole week by default; clicking a day
-  // shows just that day, and the × on the folded cell goes back to the whole week.
+  // Days, the same in every view: the whole week by default; a tap shows just that day, and the ×
+  // on the folded cell goes back to the whole week.
   const dayAllBtn = c.querySelector("[data-dayall]");
   if(dayAllBtn) dayAllBtn.onclick = (e) => {
     if(e.target.closest(".x")){ state.daysActive = new Set(data.dates); renderAll(); return; }
     state.daysOpen = !state.daysOpen;
     renderAll();
   };
-  // Clicking, dragging and Cmd/Ctrl-clicking days is handled below (_dayDrag).
+  // Tapping, dragging, holding and Cmd/Ctrl-clicking days is handled below (_dayDrag).
   if(timeBox) timeBox.onchange = () => { state.minTime = timeBox.value; renderAll(); };
   const lifBtn = c.querySelector("[data-lif]");
   if(lifBtn) lifBtn.onclick = () => { state.lifOnly = !state.lifOnly; renderAll(); };
@@ -911,50 +921,59 @@ function renderControls(){
   };
 }
 
-// --- Day buttons: click picks one day, dragging across days picks that run of
-// days (mouse or touch), Cmd/Ctrl-click adds or removes a single day. While
-// dragging only the buttons' highlight changes; the view re-renders on release
-// (rebuilding the buttons mid-drag would lose the pointer). ---
-let _dayDrag = null;
+// --- Day buttons: a tap picks one day, dragging across days picks that run (mouse or touch), and
+// Cmd/Ctrl-click adds or removes a single day. A phone has no Cmd key, so there pressing and holding
+// a day adds or removes it. While dragging only the highlight changes; the view re-renders on release.
+const HOLD_MS = 450;
+function toggleDay(d){
+  const s = new Set(state.daysActive);
+  if(!s.has(d)) s.add(d);
+  else if(s.size > 1) s.delete(d);  // never leave no day selected
+  state.daysActive = s;
+}
 function dayAt(x, y){
   const b = document.elementFromPoint(x, y)?.closest(".day[data-d]");
   return b ? data.dates.indexOf(b.dataset.d) : -1;
 }
-function dragRange(){
-  const [a, b] = [_dayDrag.start, _dayDrag.end].sort((x, y) => x - y);
+function dragRange(drag = _dayDrag){
+  const [a, b] = [drag.start, drag.end].sort((x, y) => x - y);
   return new Set(data.dates.slice(a, b + 1));
 }
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest?.(".day[data-d]");
   if(!b || e.button !== 0) return;
   e.preventDefault();
-  if(e.metaKey || e.ctrlKey){
-    const s = new Set(state.daysActive), d = b.dataset.d;
-    if(!s.has(d)) s.add(d);
-    else if(s.size > 1) s.delete(d);  // never leave no day selected
-    state.daysActive = s;
-    renderAll();
-    return;
-  }
+  if(e.metaKey || e.ctrlKey){ toggleDay(b.dataset.d); renderAll(); return; }
   const i = data.dates.indexOf(b.dataset.d);
-  _dayDrag = {id:e.pointerId, start:i, end:i};
-  document.querySelectorAll(".day[data-d]").forEach(x => x.classList.toggle("active", x === b));
+  // The highlight changes only once the press becomes a drag or a hold, so a tap doesn't flash.
+  const drag = _dayDrag = {id:e.pointerId, start:i, end:i};
+  drag.hold = setTimeout(() => {
+    if(_dayDrag !== drag || drag.end !== drag.start) return;
+    _dayDrag = null;
+    toggleDay(data.dates[i]);
+    renderAll();
+  }, HOLD_MS);
 });
 document.addEventListener("pointermove", e => {
   if(!_dayDrag || e.pointerId !== _dayDrag.id) return;
   const i = dayAt(e.clientX, e.clientY);
   if(i < 0 || i === _dayDrag.end) return;
   _dayDrag.end = i;
+  clearTimeout(_dayDrag.hold);  // moving makes it a drag, not a hold
   const r = dragRange();
   document.querySelectorAll(".day[data-d]").forEach(x => x.classList.toggle("active", r.has(x.dataset.d)));
 });
 document.addEventListener("pointerup", e => {
   if(!_dayDrag || e.pointerId !== _dayDrag.id) return;
-  state.daysActive = dragRange();
+  const drag = _dayDrag;
   _dayDrag = null;
+  clearTimeout(drag.hold);
+  state.daysActive = dragRange(drag);  // a tap is a run of one day
   renderAll();
 });
-document.addEventListener("pointercancel", () => { if(_dayDrag){ _dayDrag = null; renderAll(); } });
+document.addEventListener("pointercancel", () => { if(_dayDrag){ clearTimeout(_dayDrag.hold); _dayDrag = null; renderAll(); } });
+// A held day on a phone would otherwise open the text or link menu.
+document.addEventListener("contextmenu", e => { if(e.target.closest?.(".day[data-d]")) e.preventDefault(); });
 // Keyboard (Enter/Space on a focused day) fires a click with no pointer: pick that day.
 document.addEventListener("click", e => {
   const b = e.target.closest?.(".day[data-d]");
