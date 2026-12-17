@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;800;900&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&display=swap">
 <style>
   :root {
     --bg:#ffffff; --fg:#1c1c1e; --muted:#8a8a8e; --faint:#c4c4c8;
@@ -64,7 +64,6 @@
   .controls { display:flex; flex-direction:column; gap:12px; padding:20px 0 0; }
   /* The pills stick under the header while the listings scroll beneath them. */
   .ctlbar { position:sticky; top:var(--hdr,0px); z-index:9; background:var(--bg); padding-bottom:12px; }
-  .pillbox, .daybox { display:contents; }
   .pills { display:flex; flex-wrap:wrap; gap:8px 16px; }
   .pill { cursor:pointer; background:none; border:0; padding:0; font:inherit; font-size:13px; color:var(--fg); }
   .pill:hover { color:var(--accent-text); }
@@ -73,8 +72,6 @@
   .pill.all.on { color:var(--accent-text); }
   .pill .x { margin-left:2px; padding:6px 4px 6px 6px; margin-top:-6px; margin-bottom:-6px; font-size:1.2em; line-height:1; opacity:.8; }
   .pill .x:hover { opacity:1; }
-  .dayrow { display:flex; align-items:baseline; gap:8px 16px; flex-wrap:wrap; }
-  .days { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 16px; flex:1 1 auto; min-width:0; }
   .day { cursor:pointer; background:none; border:0; padding:5px 0; font:inherit; font-size:13px; color:var(--muted);
          touch-action:none; user-select:none; -webkit-user-select:none; }  /* drag across days on touch */
   .day:hover { color:var(--fg); }
@@ -123,7 +120,7 @@
      (1px lines up the two fonts' cap heights), not on its baseline. */
   .ev .cin { align-self:flex-start; margin-top:1px; }
   /* TSPDT 1,000 Greatest Films rank, after the title. Raised 1.4px off the
-     baseline so the frame centres on the title's capitals (Archivo 15px). */
+     baseline so the frame centres on the title's capitals. */
   .tspdt { display:inline-block; margin-left:8px; padding:0 4px; border:1px solid currentColor; border-radius:2px;
            color:var(--accent-text); font-size:10px; font-weight:700; line-height:1.45; vertical-align:1.4px;
            white-space:nowrap; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
@@ -211,122 +208,96 @@
     .ph-hide, .mdet { display:none; }  }
 
   /* ============================================================
-     SKINS — two looks over the shared structure, toggled by
-     body[data-skin] via the light switch: Riso (light) / Riso Noir (dark).
+     SKINS — one Swiss-grid look in two lights, switched at sunrise and
+     sunset through body[data-skin]: "riso" (day, on white) and "risonoir"
+     (night). The names stay from the riso zine; so do its pink and blue.
      ============================================================ */
-
-  /* ---- Riso Repertory (two-ink ciné-club zine) ---- */
   body[data-skin="riso"] {
-    --bg:#f1ece0; --fg:#1b1a17; --muted:#6b665b; --faint:#aaa192;
-    --line:#1b1a17; --accent:#ff2e8a; --accent2:#0047ff; color-scheme:light;
-    --accent-text:#c8005f;  /* the pink, darkened to 4.9:1 on the paper for small text */
+    --bg:#ffffff; --fg:#1b1a17; --muted:#6b6b6b; --faint:#b0b0b0; --line:#1b1a17;
+    --accent:#ff2e8a; --accent2:#0047ff; --on-accent:#1b1a17; --on-accent2:#fff; color-scheme:light;
+    --accent-text:#c8005f;  /* the pink, darkened for small text on white */
   }
-  body[data-skin="riso"] .logo { font-family:"Archivo",system-ui,sans-serif; font-weight:900;
-    letter-spacing:-.02em; font-size:19px; text-shadow:1.4px 1.4px 0 #ff2e8a; }
-  body[data-skin="riso"] .tab { font-family:"Space Mono",ui-monospace,monospace; font-size:12px;
-    text-transform:lowercase; border-bottom-width:3px; }
-  body[data-skin="riso"] .tab.active { color:var(--accent2); border-bottom-color:var(--accent); }
-  body[data-skin="riso"] .pill { border:1.5px solid var(--fg); border-radius:2px; padding:4px 8px;
-    font-family:"Space Mono",ui-monospace,monospace; font-size:11px; background:#fff; color:var(--fg); }
-  body[data-skin="riso"] .pill.off { color:var(--muted); border-color:var(--faint); background:transparent; }
-  body[data-skin="riso"] .pill.all { margin-right:0; }
-  body[data-skin="riso"] .pill.all.on { background:var(--accent); color:var(--fg); border-color:var(--accent); }
-  body[data-skin="riso"] .pill.daypill.on { background:var(--accent2); color:#fff; border-color:var(--accent2); }
-  /* Days matches the Cinemas pill above it: 7 monospace characters + padding + border. */
-  body[data-skin] .pill.daypill { min-width:calc(7ch + 19px); }
-  body[data-skin="riso"] .pills { gap:8px; }
-  body[data-skin="riso"] .day { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px; }
-  body[data-skin="riso"] .day.active { color:var(--accent2); font-weight:700; }
-  body[data-skin="riso"] .ti,
-  body[data-skin="riso"] .cname,
-  body[data-skin="riso"] .mtitle { font-family:"Archivo",system-ui,sans-serif; font-weight:800;
-    letter-spacing:-.01em; }
-  body[data-skin="riso"] .by,
-  body[data-skin="riso"] .mby,
-  body[data-skin="riso"] .caddr,
-  body[data-skin="riso"] .cin,
-  body[data-skin="riso"] .status { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px; }
-  body[data-skin="riso"] .film,
-  body[data-skin="riso"] .ev,
-  body[data-skin="riso"] .chead,
-  body[data-skin="riso"] .mscreen { border-bottom-width:2px; }
-  body[data-skin="riso"] .times,
-  body[data-skin="riso"] .mtimes,
-  body[data-skin="riso"] .ev .t { font-family:"Space Mono",ui-monospace,monospace;
-    color:var(--accent2); font-weight:700; }
-  body[data-skin="riso"] .poster { background:#0047ff; box-shadow:none; }
-  body[data-skin="riso"] .tspdt,
-  body[data-skin="risonoir"] .tspdt { font-family:"Space Mono",ui-monospace,monospace; letter-spacing:0; }
-
-  /* ---- 3 · Riso Noir (the two-ink zine on a black ground) ---- */
   body[data-skin="risonoir"] {
-    --bg:#15131a; --fg:#ece6d6; --muted:#8f897c; --faint:#565064;
-    --line:#4b4654; --accent:#ff2e8a; --accent2:#6a97ff; color-scheme:dark; --accent-text:#ff2e8a;
+    --bg:#15131a; --fg:#ece6d6; --muted:#8f897c; --faint:#565064; --line:#4b4654;
+    --accent:#ff2e8a; --accent2:#6a97ff; --on-accent:#15131a; --on-accent2:#15131a; color-scheme:dark;
+    --accent-text:#ff2e8a;
   }
-  body[data-skin="risonoir"] .logo { font-family:"Archivo",system-ui,sans-serif; font-weight:900;
-    letter-spacing:-.02em; font-size:19px; text-shadow:1.4px 1.4px 0 #ff2e8a; }
-  body[data-skin="risonoir"] .tab { font-family:"Space Mono",ui-monospace,monospace; font-size:12px;
-    text-transform:lowercase; border-bottom-width:3px; }
-  body[data-skin="risonoir"] .tab.active { color:var(--accent2); border-bottom-color:var(--accent); }
-  body[data-skin="risonoir"] .pill { border:1.5px solid var(--fg); border-radius:2px; padding:4px 8px;
-    font-family:"Space Mono",ui-monospace,monospace; font-size:11px; background:transparent; color:var(--fg); }
-  body[data-skin="risonoir"] .pill.off { color:var(--muted); border-color:var(--faint); background:transparent; }
-  body[data-skin="risonoir"] .pill.all { margin-right:0; }
-  body[data-skin="risonoir"] .pill.all.on { background:var(--accent); color:#15131a; border-color:var(--accent); }
-  body[data-skin="risonoir"] .pill.daypill.on { background:var(--accent2); border-color:var(--accent2); }
-  body[data-skin="risonoir"] .pills { gap:8px; }
-  body[data-skin="risonoir"] .day { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px; }
-  body[data-skin="risonoir"] .day.active { color:var(--accent2); font-weight:700; }
-  body[data-skin="risonoir"] .ti,
-  body[data-skin="risonoir"] .cname,
-  body[data-skin="risonoir"] .mtitle { font-family:"Archivo",system-ui,sans-serif; font-weight:800;
-    letter-spacing:-.01em; }
-  body[data-skin="risonoir"] .by,
-  body[data-skin="risonoir"] .mby,
-  body[data-skin="risonoir"] .caddr,
-  body[data-skin="risonoir"] .cin,
-  body[data-skin="risonoir"] .status { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px; }
-  body[data-skin="risonoir"] .film,
-  body[data-skin="risonoir"] .ev,
-  body[data-skin="risonoir"] .chead,
-  body[data-skin="risonoir"] .mscreen { border-bottom-width:2px; }
-  body[data-skin="risonoir"] .times,
-  body[data-skin="risonoir"] .mtimes,
-  body[data-skin="risonoir"] .ev .t { font-family:"Space Mono",ui-monospace,monospace;
-    color:var(--accent2); font-weight:700; }
-  body[data-skin="risonoir"] .poster { background:#3a63d6; box-shadow:none; }
-
-  /* Lost in Frenchlation pill: looks like a cinema pill until it filters,
-     then takes the logo's turquoise. */
-  /* Ink on the turquoise; white on it would be unreadable. */
-  body[data-skin="riso"] .pill.lifpill.on, body[data-skin="riso"] .pill.lifpill.on:hover { color:#1b1a17; }
-  body[data-skin="risonoir"] .pill.lifpill.on, body[data-skin="risonoir"] .pill.lifpill.on:hover { color:#15131a; }
-  body[data-skin] .pill.lifpill.on { background:#32ffff; border-color:var(--fg); }
-
-  /* Day labels, the Movies view's dates and cinemas, the side index and
-     notes take the skins' mono like every other small label. */
-  body[data-skin] .dday, body[data-skin] .cday, body[data-skin] .mdate,
-  body[data-skin] #mindex span { font-family:"Space Mono",ui-monospace,monospace; font-weight:700; }
-  body[data-skin] .dday, body[data-skin] .cday, body[data-skin] .mdate { font-size:11.5px; font-weight:400; }
-  body[data-skin] .mcname, body[data-skin] .note,
-  body[data-skin] .empty { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px; }
-  /* Small mono labels share one size. */
-  body[data-skin] .tab, body[data-skin] .pill { font-size:11.5px; }
+  /* Type: Inter Tight throughout. The header and controls at full size (36px logo, 14px controls);
+     the listings compact, so more screenings fit on a screen. */
+  body[data-skin] { font-family:"Inter Tight",system-ui,sans-serif; }
+  body[data-skin] .logo { font-weight:800; font-size:36px; letter-spacing:-.055em; line-height:1; }
+  body[data-skin] .logo::after { content:"."; color:var(--accent); }
+  body[data-skin] .tab { font-size:14px; font-weight:500; border-bottom-width:3px; }
+  body[data-skin] .tab.active { color:var(--accent2); border-bottom-color:var(--accent); }
+  body[data-skin] .ti,
+  body[data-skin] .mtitle { font-size:16px; font-weight:700; line-height:1.2; letter-spacing:-.02em; }
   /* A cinema's name heads its section, so it sits above the film titles. */
-  body[data-skin] .cname { font-size:17px; }
-
-  body[data-skin] .search { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px;
-    border:1.5px solid var(--fg); border-radius:2px; padding:4px 8px; }
-  body[data-skin="riso"] .search { background:#fff; }
-  body[data-skin="risonoir"] .search { background:transparent; }
+  body[data-skin] .cname { font-size:20px; font-weight:800; letter-spacing:-.03em; }
+  body[data-skin] .by, body[data-skin] .mby, body[data-skin] .caddr, body[data-skin] .cin,
+  body[data-skin] .mcname, body[data-skin] .status, body[data-skin] .note, body[data-skin] .empty { font-size:12.5px; }
+  body[data-skin] .times, body[data-skin] .mtimes,
+  body[data-skin] .ev .t { font-size:15px; font-weight:700; color:var(--fg); }
+  body[data-skin] .ev .t { flex-basis:44px; }
+  body[data-skin] .dday { font-size:14px; font-weight:800; letter-spacing:-.02em; color:var(--fg);
+    border-bottom:3px solid var(--fg); }
+  body[data-skin] .cday, body[data-skin] .mdate { font-size:12.5px; font-weight:700; color:var(--fg); }
+  body[data-skin] #mindex span { font-weight:700; }
+  body[data-skin] .tspdt { letter-spacing:0; }
+  body[data-skin] .film, body[data-skin] .ev, body[data-skin] .chead, body[data-skin] .mscreen { border-bottom-width:2px; }
+  body[data-skin] .poster { background:var(--accent2); box-shadow:none; }
+  body[data-skin] .search { font-size:13.5px; border:1.5px solid var(--fg); border-radius:0; padding:4px 8px; background:transparent; }
   body[data-skin] .search:focus { border-color:var(--accent); }
 
-  /* Time filter ("Any time") takes each skin's type + a matching pill box. */
-  body[data-skin="riso"] .sel,
-  body[data-skin="risonoir"] .sel { font-family:"Space Mono",ui-monospace,monospace; font-size:11.5px;
-    border:0; border-radius:0; padding:5px 2px; background:transparent; color:var(--muted); text-align:right; }
-  body[data-skin="riso"] .sel:hover,
-  body[data-skin="risonoir"] .sel:hover { color:var(--fg); }
+  /* ---- Controls, row 1: Cinemas and Days in one ruled grid. An open cell's
+     choices fill the grid after it; choices left out are hatched. ---- */
+  .cg { display:grid; grid-template-columns:repeat(auto-fill, minmax(161px, 1fr)); gap:0; padding:1.5px 0 0 1.5px; }
+  .cg .brk { grid-column-start:1; }  /* Days starts a fresh row while the cinemas are out */
+  /* One line box for every cell (the 12.6px Cinemas/Days and the 14px choices), so opening
+     one doesn't make its row taller. */
+  body[data-skin] .cg .pill, body[data-skin] .cg .day { font-size:14px; font-weight:500; text-align:left; line-height:20px;
+    border:1.5px solid var(--fg); border-radius:0; margin:-1.5px 0 0 -1.5px; padding:9px 11px;
+    background:transparent; color:var(--fg); }
+  body[data-skin] .cg .pill:hover, body[data-skin] .cg .day:hover { color:var(--fg);
+    background:color-mix(in srgb, var(--accent) 22%, transparent); }
+  body[data-skin] .cg .pill.off, body[data-skin] .cg .day:not(.active) { color:var(--muted);
+    background:repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--fg) 16%, transparent) 6px 7px); }
+  body[data-skin] .cg .day.active { font-weight:600; }
+  body[data-skin] .cg .pill.xp { display:flex; align-items:center; gap:0 4px; font-size:12.6px; font-weight:800;
+    text-transform:uppercase; letter-spacing:.06em; background:var(--accent); color:var(--on-accent); }
+  body[data-skin] .cg .pill.daypill { background:var(--accent2); color:var(--on-accent2); }
+  /* Lost in Frenchlation reads like a cinema until it filters, then takes the logo's turquoise. */
+  body[data-skin] .cg .pill.lifpill.on, body[data-skin] .cg .pill.lifpill.on:hover { background:#32ffff; color:#111; }
+  /* The open/closed chevron is drawn (a turned corner), so it is the same size either way. */
+  .pill .car { display:inline-block; flex:none; width:.42em; height:.42em; margin:0 2px 0 auto;
+    border:solid currentColor; border-width:0 .14em .14em 0; transform:translateY(-.14em) rotate(45deg); transition:transform .15s; }
+  .pill[aria-expanded="true"] .car { transform:translateY(.08em) rotate(-135deg); }
+
+  /* ---- Controls, row 2: the filter switches, with the sort/time menus on the right. ---- */
+  .crowf { display:flex; align-items:center; gap:8px 20px; flex-wrap:wrap; --fz:14px; }
+  .cfilt { display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; }
+  .crowf .sels { display:flex; align-items:center; }
+  body[data-skin] .cfilt .pill { display:inline-flex; align-items:center; font-size:var(--fz); font-weight:500;
+    line-height:1.5; padding:4px 0; color:var(--muted); }
+  body[data-skin] .cfilt .pill:hover { color:var(--fg); }
+  body[data-skin] .cfilt .pill.on { color:var(--fg); font-weight:700; }
+  .cfilt .box { display:inline-block; width:.8em; height:.8em; margin-right:.5em; box-shadow:inset 0 0 0 1.5px currentColor; }
+  .cfilt .on .box { background:var(--accent2); box-shadow:inset 0 0 0 1.5px var(--fg); }
+  /* The menus are drawn here, not by the system, so they take exactly the
+     switches' type and line box, with a small chevron. No ring once picked. */
+  body[data-skin] .crowf .sel { -webkit-appearance:none; appearance:none; font-size:var(--fz); font-weight:500; line-height:1.5;
+    color:var(--muted); text-align:right; text-align-last:right;  /* the menu is as wide as its longest option */
+    border:0; border-radius:0; margin:0; padding:4px 1.15em 4px 0; background-color:transparent;
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - .32em) 54%, calc(100% - .02em) 54%; background-size:.3em .3em; background-repeat:no-repeat; }
+  body[data-skin] .crowf .sel:hover { color:var(--fg); }
+  .sel:focus, .sel:focus-visible { outline:none; }
+  /* Phones: the switches and the menu on one line when they fit (Showtimes);
+     otherwise the menus wrap below rather than overflow. */
+  @media (max-width:560px) {
+    .crowf { gap:6px; --fz:12.6px; }
+    .cfilt { gap:6px 8px; }  /* fits a 375px phone */
+    .cfilt .box { margin-right:.4em; }
+  }
 </style>
 </head>
 <body data-skin="riso">
@@ -365,7 +336,7 @@
 const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MO = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 let data = null, inited = false, _dataSig = null;
-const initialState = () => ({ view:"day", active:new Set(), minTime:"", daysActive:new Set(), pillsOpen:false, yearBuckets:new Set(), yearOpen:false, movieSort:"title", tspdtOnly:false, hideWatched:false, watchlistOnly:false, lifOnly:false, daysOpen:false, query:"" });
+const initialState = () => ({ view:"day", active:new Set(), minTime:"", daysActive:new Set(), pillsOpen:false, yearBuckets:new Set(), movieSort:"title", tspdtOnly:false, hideWatched:false, watchlistOnly:false, lifOnly:false, daysOpen:false, query:"" });
 const state = initialState();
 // First-load filters that depend on the data: every cinema, the whole week, every decade.
 function resetFilters(){
@@ -380,9 +351,10 @@ let tspdt = new Map(), tspdtEdition = "";
 
 // Movies view sort, picked beside the time filter: [value, label]. "tspdt"
 // sorts by list rank and turns the TSPDT filter on.
-const SORT_OPTS = [["title", "A–Z"], ["old", "Oldest first"], ["new", "Newest first"], ["tspdt", "TSPDT rank"]];
+// Short labels: on a phone the menu shares one line with the four switches.
+const SORT_OPTS = [["title", "A–Z"], ["old", "Oldest"], ["new", "Newest"], ["tspdt", "Rank"]];
 
-// Start-time filter options (Showtimes, Movies and Cinemas): [value, label].
+// Start-time filter options (Showtimes and Cinemas; Movies has its sort instead): [value, label].
 const TIME_OPTS = [
   ["", "Any time"], ["12:00", "After 12 pm"], ["14:00", "After 2 pm"],
   ["16:00", "After 4 pm"], ["17:00", "After 5 pm"], ["18:00", "After 6 pm"],
@@ -510,7 +482,7 @@ function inLif(r){ return !state.lifOnly || lifMap.has(lifKey(r.date, r.cinema, 
 // Search box: every word must match the film (title, original title,
 // director, year, country, genres) or the cinema, ignoring case, accents and
 // punctuation ("melies" finds Méliès). A four-digit word is an exact year;
-// "1960s" or "60s" is a decade.
+// "1960s" or "60s" is a decade; "20th century" (or "20th c") is 1901–2000, or those words in a title.
 const foldText = s => String(s == null ? "" : s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const _hay = new WeakMap();
@@ -524,12 +496,24 @@ function haystack(r){
   }
   return h;
 }
-let _qWords = [];
-function setQuery(q){ state.query = q; _qWords = foldText(q).split(" ").filter(Boolean); }
+let _qTests = [];
+const CENTURY = /\b(\d{1,2})(?:st|nd|rd|th)? (?:century|centuries|cent|c)\b/g;
+function setQuery(q){
+  state.query = q;
+  const centuries = [];
+  const rest = foldText(q).replace(CENTURY, (phrase, n) => { centuries.push([+n, " " + phrase]); return " "; });
+  _qTests = [
+    ...centuries.map(([n, phrase]) => (r, h) => {
+      const y = parseInt(r["Year"], 10);
+      return Math.floor((y - 1) / 100) + 1 === n || h.includes(phrase);
+    }),
+    ...rest.split(" ").filter(Boolean).map(w => /^\d{4}$/.test(w) ? r => String(r["Year"]) === w : (r, h) => h.includes(w)),
+  ];
+}
 function inSearch(r){
-  if(!_qWords.length) return true;
+  if(!_qTests.length) return true;
   const h = haystack(r);
-  return _qWords.every(w => /^\d{4}$/.test(w) ? String(r["Year"]) === w : h.includes(w));
+  return _qTests.every(t => t(r, h));
 }
 const noMatch = () => `<div class="empty">Nothing matches \u201c${esc(state.query.trim())}\u201d.</div>`;
 function lifTag(date, cinema, time, title){
@@ -600,7 +584,7 @@ function renderCinema(){
     html += `</div>`;
   }
   if(html) return html;
-  if(_qWords.length) return noMatch();
+  if(_qTests.length) return noMatch();
   return `<div class="empty">${!state.active.size ? "No cinema selected." : state.lifOnly ? "No Lost in Frenchlation screenings on these days." : "No screenings."}</div>`;
 }
 
@@ -629,7 +613,7 @@ function renderDay(){
         <div class="cin">${cinemaLink(r.cinema)}</div></div>`;
     }
   }
-  return out || (_qWords.length ? noMatch() : `<div class="empty">No screenings.</div>`);
+  return out || (_qTests.length ? noMatch() : `<div class="empty">No screenings.</div>`);
 }
 
 function renderMovies(){
@@ -640,7 +624,6 @@ function renderMovies(){
   for(const r of data.rows){
     if(!state.active.has(r.cinema)) continue;
     if(!state.daysActive.has(r.date)) continue;
-    if(state.minTime && r.time < state.minTime) continue;
     if(!inLif(r) || !inSearch(r)) continue;
     if(!yearInBuckets(r["Year"])) continue;
     if(!inTspdt(r["Letterboxd"]) || !inSeen(r["Letterboxd"])) continue;
@@ -654,7 +637,7 @@ function renderMovies(){
     if(!ts){ ts = new Set(); dm.set(r.cinema, ts); }
     ts.add(r.time);
   }
-  if(!movies.size) return _qWords.length ? noMatch() : `<div class="empty">No screenings.</div>`;
+  if(!movies.size) return _qTests.length ? noMatch() : `<div class="empty">No screenings.</div>`;
   // Sort, then bucket each film for the side index: first letter (accents
   // folded, non-letters under "#") for A–Z, decade for year sorts, hundreds
   // of ranks ("1" = 1–99, "100" = 100–199, …) for TSPDT.
@@ -772,7 +755,6 @@ function renderIndex(){
   addEventListener("resize", () => { document.getElementById("mindex").dataset.sig = ""; if(data) renderIndex(); });
 })();
 
-let _pillSig = null, _daySig = null;
 // The pills stay under the header as the page scrolls: --hdr is the header's height (where they
 // stick) and --ctl theirs, kept current as either changes (search opening, pills wrapping), so
 // index jumps land below both.
@@ -781,63 +763,80 @@ let _pillSig = null, _daySig = null;
   const ro = new ResizeObserver(() => { root.setProperty("--hdr", hdr.offsetHeight + "px"); root.setProperty("--ctl", bar.offsetHeight + "px"); });
   ro.observe(hdr); ro.observe(bar);
 })();
-// Each collapsible pill (Cinemas, Year, Days) is always coloured: a tap opens it, the next folds it, keeping the choices.
-// Anything off its default? Then the folded pill shows how many are chosen, and a × that clears just that pill.
+// Controls, row 1: Cinemas and Days, two coloured cells in one ruled grid. A tap opens one in
+// place (its choices fill the grid after it), the next folds it, keeping the choices. Anything
+// off its default? Then the folded cell shows how many are chosen, and a × that clears just it.
+// Row 2: the filter switches (New, Unseen, TSPDT, Watchlist), with the sort/time menus on the right.
 const cinemasChanged = () => state.active.size !== data.cinemas.length || state.lifOnly;
-const yearsChanged = () => state.yearBuckets.size !== YEAR_BUCKETS.length;
 const daysChanged = () => curDays().size !== data.dates.length;
+// "New" stands in for the old Year pill: on, only the New releases bucket (last year and this year).
+const newOnly = () => state.yearBuckets.size === 1 && state.yearBuckets.has("new");
+let _gridSig = null, _filtSig = null, _selSig = null;
+// A <select> is as wide as its longest option; size it to the one shown, so "A–Z" doesn't take
+// the room of "TSPDT rank" (on a phone that decides whether the menu fits beside the switches).
+let _measure;
+function fitSel(sel){
+  _measure ||= document.createElement("canvas").getContext("2d");
+  const cs = getComputedStyle(sel);
+  _measure.font = cs.font;
+  sel.style.width = Math.ceil(_measure.measureText(sel.selectedOptions[0]?.text || "").width +
+    parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 1 + "px";
+}
+const refitSels = () => document.querySelectorAll(".crowf .sel").forEach(fitSel);
+document.fonts?.ready.then(refitSels);
+matchMedia("(max-width:560px)").addEventListener("change", refitSels);  // the menus' type shrinks on phones
 function renderControls(){
   const c = document.getElementById("controls");
-  const allActive = state.active.size === data.cinemas.length;
-  // Two parts, each rebuilt only when what it shows changed: the pill rows,
-  // and the day row with the sort/time <select>s. A <select> must never be
-  // rebuilt by its own change: Safari crashes ("This webpage was reloaded
-  // because a problem occurred") when the menu's element is replaced while it
-  // is committing the pick, so the selects' values are set in place instead.
-  if(!c.querySelector(".pillbox")) c.innerHTML = `<div class="pillbox"></div><div class="daybox"></div>`;
-  const pillBox = c.querySelector(".pillbox"), dayBox = c.querySelector(".daybox");
-  const pillSig = [data.cinemas.map(x => x.name).join(","), [...state.active].sort().join(","),
-    [...state.yearBuckets].sort().join(","), state.yearOpen, state.pillsOpen,
-    state.tspdtOnly, tspdt.size, state.hideWatched, state.watchlistOnly, seenLoaded,
-    state.lifOnly].join("|");
-  const daySig = [state.view, data.dates.join(","), [...state.daysActive].sort().join(","), state.daysOpen,
-    tspdt.size].join("|");
+  // Three parts, each rebuilt only when what it shows changed: the grid, the switches, and the
+  // sort/time <select>s. A <select> must never be rebuilt by its own change: Safari crashes
+  // ("This webpage was reloaded because a problem occurred") when the menu's element is replaced
+  // while it is committing the pick, so the selects' values are set in place instead.
+  if(!c.querySelector(".cg")){
+    c.innerHTML = `<div class="pills cg"></div><div class="crowf"><div class="cfilt"></div><div class="sels"></div></div>`;
+    _gridSig = _filtSig = _selSig = null;
+  }
+  const grid = c.querySelector(".cg"), filt = c.querySelector(".cfilt"), sels = c.querySelector(".sels");
+  // One multi-select set of days for Cinemas, Showtimes and Movies; Weekly always shows the whole week.
+  const hasDays = state.view !== "week";
 
-  // Cinemas and Year are collapsible pink buttons. Year sits beside Cinemas on
-  // one row while Cinemas is collapsed (its buckets expand inline there too);
-  // once Cinemas is expanded, Year drops to its own row below. TSPDT follows
-  // Year the same way: beside it while Year is collapsed, on its own row below
-  // once Year is expanded.
-  const allYears = state.yearBuckets.size === YEAR_BUCKETS.length;
-  // TSPDT toggle: pink while it limits the view to list films.
-  // Unseen and Watchlist follow it, as on Streaming.
-  const tspdtPill = (tspdt.size ? `<button class="pill all${state.tspdtOnly ? " on" : ""}" data-tspdt="1" aria-pressed="${state.tspdtOnly}"` +
-    ` title="Only films in TSPDT's 1,000 Greatest Films, with their rank">TSPDT</button>` : "") +
-    (seenLoaded ? `<button class="pill all${state.hideWatched ? " on" : ""}" data-watched="1" aria-pressed="${state.hideWatched}"` +
-    ` title="Hide films I've watched on Letterboxd">Unseen</button>` : "") +
-    (seenLoaded ? `<button class="pill all${state.watchlistOnly ? " on" : ""}" data-watchlist="1" aria-pressed="${state.watchlistOnly}"` +
-    ` title="Only films on my Letterboxd watchlist">Watchlist</button>` : "");
-  const yearBtn = `<button class="pill all on" data-yall="1">Year${!state.yearOpen && yearsChanged() ? ` (${state.yearBuckets.size})` + `<span class="x" role="button" aria-label="Clear" data-clear="year">×</span>` : ""}</button>` +
-    (state.yearOpen ? YEAR_BUCKETS.map(b =>
-      `<button class="pill${state.yearBuckets.has(b.k) ? "" : " off"}" data-y="${b.k}">${esc(b.label)}</button>`).join("") : tspdtPill);
-  const cinemaPills = state.pillsOpen ? data.cinemas.map(x =>
-    `<button class="pill${state.active.has(x.name) ? "" : " off"}" data-n="${esc(x.name)}">${esc(x.name)}</button>`).join("") +
-    (`<button class="pill lifpill${state.lifOnly ? " on" : ""}" data-lif="1" aria-pressed="${state.lifOnly}"` +
-      ` title="Only Lost in Frenchlation screenings: French films with English subtitles">Lost in Frenchlation</button>`) : "";
-  let html = `<div class="pills">` +
-    `<button class="pill all on" data-all="1">Cinemas${!state.pillsOpen && cinemasChanged() ? ` (${state.active.size})` + `<span class="x" role="button" aria-label="Clear" data-clear="cin">×</span>` : ""}</button>` +
-    cinemaPills + (state.pillsOpen ? "" : yearBtn) + `</div>`;
-  if(state.pillsOpen) html += `<div class="pills">` + yearBtn + `</div>`;
-  if(state.yearOpen && tspdtPill) html += `<div class="pills">` + tspdtPill + `</div>`;
-  if(pillSig !== _pillSig){ _pillSig = pillSig; pillBox.innerHTML = html; }
-  html = "";
-  // One multi-select day row for Cinemas, Showtimes and Movies; Weekly always shows
-  // the whole week. The "Any time" filter rides on the right of the same row.
-  if(state.view !== "week"){
-    const allDays = curDays().size === data.dates.length;
-    const dayBtns = data.dates.map(d =>
-      `<button class="day${curDays().has(d) ? " active" : ""}" data-d="${esc(d)}">${isToday(d) ? "Today" : fmtDay(d)}</button>`).join("");
-    const timeSel = (state.view === "day" || state.view === "movie" || state.view === "cinema")
+  const gridSig = [hasDays, data.cinemas.map(x => x.name).join(","), [...state.active].sort().join(","), state.lifOnly,
+    state.pillsOpen, state.daysOpen, data.dates.join(","), [...curDays()].sort().join(",")].join("|");
+  if(gridSig !== _gridSig){
+    _gridSig = gridSig;
+    const cell = (attr, label, open, changed, n, clear, cls = "") =>
+      `<button class="pill xp${cls}" ${attr} aria-expanded="${open}">${label}` +
+      (!open && changed ? ` (${n})<span class="x" role="button" aria-label="Clear" data-clear="${clear}">×</span>` : "") +
+      `<span class="car" aria-hidden="true"></span></button>`;
+    let html = cell(`data-all="1"`, "Cinemas", state.pillsOpen, cinemasChanged(), state.active.size, "cin");
+    if(state.pillsOpen) html += data.cinemas.map(x =>
+      `<button class="pill${state.active.has(x.name) ? "" : " off"}" data-n="${esc(x.name)}">${esc(x.name)}</button>`).join("") +
+      `<button class="pill lifpill${state.lifOnly ? " on" : ""}" data-lif="1" aria-pressed="${state.lifOnly}"` +
+      ` title="Only Lost in Frenchlation screenings: French films with English subtitles">Lost in Frenchlation</button>`;
+    // Days sits beside Cinemas, and starts a fresh row while the cinemas are out.
+    if(hasDays){
+      html += cell(`data-dayall="1"`, "Days", state.daysOpen, daysChanged(), curDays().size, "days", " daypill" + (state.pillsOpen ? " brk" : ""));
+      if(state.daysOpen) html += data.dates.map(d =>
+        `<button class="day${curDays().has(d) ? " active" : ""}" data-d="${esc(d)}">${isToday(d) ? "Today" : fmtDay(d)}</button>`).join("");
+    }
+    grid.innerHTML = html;
+  }
+
+  const filtSig = [newOnly(), state.hideWatched, state.tspdtOnly, tspdt.size, state.watchlistOnly, seenLoaded].join("|");
+  if(filtSig !== _filtSig){
+    _filtSig = filtSig;
+    const sw = (attr, on, label, title) =>
+      `<button class="pill sw${on ? " on" : ""}" ${attr} aria-pressed="${on}" title="${title}"><i class="box" aria-hidden="true"></i>${label}</button>`;
+    filt.innerHTML = sw(`data-new="1"`, newOnly(), "New", "Only new releases: films from last year and this year") +
+      (seenLoaded ? sw(`data-watched="1"`, state.hideWatched, "Unseen", "Hide films I've watched on Letterboxd") : "") +
+      (tspdt.size ? sw(`data-tspdt="1"`, state.tspdtOnly, "TSPDT", "Only films in TSPDT's 1,000 Greatest Films, with their rank") : "") +
+      (seenLoaded ? sw(`data-watchlist="1"`, state.watchlistOnly, "Watchlist", "Only films on my Letterboxd watchlist") : "");
+  }
+
+  const selSig = [state.view, tspdt.size].join("|");
+  if(selSig !== _selSig){
+    _selSig = selSig;
+    // Movies has its sort instead (both don't fit beside the switches on a phone).
+    const timeSel = hasDays && state.view !== "movie"
       ? `<select id="minTime" class="sel" aria-label="Filter by start time">` +
         TIME_OPTS.map(([v,l]) => `<option value="${v}">${l}</option>`).join("") + `</select>`
       : "";
@@ -846,16 +845,14 @@ function renderControls(){
         SORT_OPTS.filter(([v]) => v !== "tspdt" || tspdt.size)
           .map(([v,l]) => `<option value="${v}">${l}</option>`).join("") + `</select>`
       : "";
-    // "Days" is a collapsible blue pill like Cinemas: blue while the whole week
-    // is shown; it opens the day buttons, and closing them returns to all week.
-    const dayPill = `<button class="pill all daypill on" data-dayall="1" aria-expanded="${state.daysOpen}">Days${!state.daysOpen && daysChanged() ? ` (${curDays().size})` + `<span class="x" role="button" aria-label="Clear" data-clear="days">×</span>` : ""}</button>`;
-    html += `<div class="dayrow"><div class="days">${dayPill}${state.daysOpen ? dayBtns : ""}</div><div class="sels">${sortSel}${timeSel}</div></div>`;
+    sels.innerHTML = sortSel + timeSel;
   }
-  if(daySig !== _daySig){ _daySig = daySig; dayBox.innerHTML = html; }
   // Selected values are set in place (see above), never by rebuilding.
-  const timeBox = c.querySelector("#minTime"), sortBoxEl = c.querySelector("#movieSort");
+  const timeBox = c.querySelector("#minTime"), sortBox = c.querySelector("#movieSort");
   if(timeBox && timeBox.value !== state.minTime) timeBox.value = state.minTime;
-  if(sortBoxEl && sortBoxEl.value !== state.movieSort) sortBoxEl.value = state.movieSort;
+  if(sortBox && sortBox.value !== state.movieSort) sortBox.value = state.movieSort;
+  refitSels();
+
   const allBtn = c.querySelector("[data-all]");
   if(allBtn) allBtn.onclick = (e) => {
     if(e.target.closest(".x")){ state.active = new Set(data.cinemas.map(x => x.name)); state.lifOnly = false; renderAll(); return; }
@@ -879,7 +876,7 @@ function renderControls(){
     renderAll();
   });
   // Days, the same in every view: the whole week by default; clicking a day
-  // shows just that day, and closing the Days pill goes back to the whole week.
+  // shows just that day, and the × on the folded cell goes back to the whole week.
   const dayAllBtn = c.querySelector("[data-dayall]");
   if(dayAllBtn) dayAllBtn.onclick = (e) => {
     if(e.target.closest(".x")){ state.daysActive = new Set(data.dates); renderAll(); return; }
@@ -887,16 +884,14 @@ function renderControls(){
     renderAll();
   };
   // Clicking, dragging and Cmd/Ctrl-clicking days is handled below (_dayDrag).
-  const sel = c.querySelector("#minTime");
-  if(sel) sel.onchange = () => { state.minTime = sel.value; renderAll(); };
-  const yallBtn = c.querySelector("[data-yall]");
-  if(yallBtn) yallBtn.onclick = (e) => {
-    if(e.target.closest(".x")){ state.yearBuckets = new Set(YEAR_BUCKETS.map(b => b.k)); renderAll(); return; }
-    state.yearOpen = !state.yearOpen;
-    renderAll();
-  };
+  if(timeBox) timeBox.onchange = () => { state.minTime = timeBox.value; renderAll(); };
   const lifBtn = c.querySelector("[data-lif]");
   if(lifBtn) lifBtn.onclick = () => { state.lifOnly = !state.lifOnly; renderAll(); };
+  const newBtn = c.querySelector("[data-new]");
+  if(newBtn) newBtn.onclick = () => {
+    state.yearBuckets = new Set(newOnly() ? YEAR_BUCKETS.map(b => b.k) : ["new"]);
+    renderAll();
+  };
   const tspdtBtn = c.querySelector("[data-tspdt]");
   if(tspdtBtn) tspdtBtn.onclick = () => {
     state.tspdtOnly = !state.tspdtOnly;
@@ -908,26 +903,12 @@ function renderControls(){
   if(watchedBtn) watchedBtn.onclick = () => { state.hideWatched = !state.hideWatched; renderAll(); };
   const watchlistBtn = c.querySelector("[data-watchlist]");
   if(watchlistBtn) watchlistBtn.onclick = () => { state.watchlistOnly = !state.watchlistOnly; renderAll(); };
-  const sortBox = c.querySelector("#movieSort");
   if(sortBox) sortBox.onchange = () => {
     state.movieSort = sortBox.value;
     if(state.movieSort === "tspdt") state.tspdtOnly = true;
     renderAll();
     scrollTo(0, 0);  // land at the top of the new order
   };
-  c.querySelectorAll(".pill[data-y]").forEach(b => b.onclick = () => {
-    const k = b.dataset.y, total = YEAR_BUCKETS.length;
-    if(state.yearBuckets.size === total){
-      state.yearBuckets = new Set([k]);
-    } else if(state.yearBuckets.size === 1 && state.yearBuckets.has(k)){
-      state.yearBuckets = new Set(YEAR_BUCKETS.map(x => x.k).filter(x => x !== k));
-    } else if(state.yearBuckets.has(k)){
-      state.yearBuckets.delete(k);
-    } else {
-      state.yearBuckets.add(k);
-    }
-    renderAll();
-  });
 }
 
 // --- Day buttons: click picks one day, dragging across days picks that run of
